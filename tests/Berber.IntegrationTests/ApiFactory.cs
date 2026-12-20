@@ -23,14 +23,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
         // All test requests come from the same in-memory client; don't let the per-IP limiter interfere.
         builder.UseSetting("RateLimiting:BookingPerMinute", "100000");
+        // The app creates the first owner account on startup from these settings.
+        builder.UseSetting("Seed:OwnerEmail", Auth.PanelClient.OwnerEmail);
+        builder.UseSetting("Seed:OwnerPassword", Auth.PanelClient.OwnerPassword);
     }
 
     public async Task InitializeAsync()
     {
         await _db.StartAsync();
 
-        await using var db = CreateDbContext();
-        await db.Database.MigrateAsync();
+        // Touching Services boots the app, which migrates the database and seeds the owner on startup.
+        _ = Services;
     }
 
     /// <summary>A fresh DbContext from the app's own DI container. Dispose it after use.</summary>

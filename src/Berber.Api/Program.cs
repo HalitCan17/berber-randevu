@@ -1,10 +1,12 @@
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using Berber.Api.Auth;
 using Berber.Api.Booking;
 using Berber.Api.Common;
 using Berber.Api.Data;
 using Berber.Api.Manage;
 using Berber.Api.Scheduling;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -17,11 +19,56 @@ builder.Services.AddDbContextFactory<AppDbContext>(options => options
     .UseNpgsql(connectionString)
     .UseSnakeCaseNamingConvention());
 
+// ---- Auth: ASP.NET Core Identity with an HttpOnly cookie (the SPA is served from the same origin) ----
+builder.Services.AddIdentityCore<AppUser>(o =>
+    {
+        o.User.RequireUniqueEmail = true;
+        o.Password.RequiredLength = 8;
+        o.Password.RequireDigit = true;
+        o.Password.RequireLowercase = true;
+        o.Password.RequireUppercase = false;
+        o.Password.RequireNonAlphanumeric = false;
+        o.Lockout.MaxFailedAccessAttempts = 5;
+        o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+    })
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<AppDbContext>()
+    .AddSignInManager()
+    .AddDefaultTokenProviders();
+
+builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
+builder.Services.ConfigureApplicationCookie(o =>
+{
+    o.Cookie.Name = "berber.auth";
+    o.Cookie.HttpOnly = true;
+    o.Cookie.SameSite = SameSiteMode.Lax;
+    o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    o.ExpireTimeSpan = TimeSpan.FromDays(14);
+    o.SlidingExpiration = true;
+    // This is an API: answer 401/403 instead of redirecting to a login page.
+    o.Events.OnRedirectToLogin = ctx => { ctx.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
+    o.Events.OnRedirectToAccessDenied = ctx => { ctx.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
+});
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy(Policies.Owner, p => p.RequireRole(Roles.Owner))
+    .AddPolicy(Policies.Staff, p => p.RequireRole(Roles.Owner, Roles.Barber));
+
+builder.Services.AddAntiforgery(o =>
+{
+    o.HeaderName = AntiforgeryFilter.HeaderName;
+    o.Cookie.Name = "berber.csrf";
+    o.Cookie.SameSite = SameSiteMode.Strict;
+    o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+});
+
+// ---- Application services ----
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.Section));
 builder.Services.AddScoped<ScheduleRepository>();
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<ManageService>();
+builder.Services.AddScoped<InviteService>();
 
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
@@ -37,12 +84,17 @@ builder.Services.AddRateLimiter(o =>
 
 var app = builder.Build();
 
+await DatabaseInitializer.InitializeAsync(app.Services, app.Configuration, app.Logger);
+
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapHealthEndpoints();
 app.MapBookingEndpoints();
 app.MapManageEndpoints();
+app.MapAuthEndpoints();
 
 app.Run();

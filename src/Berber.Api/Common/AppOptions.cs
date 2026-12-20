@@ -9,4 +9,6 @@ public sealed class AppOptions
     public string PublicBaseUrl { get; set; } = "http://localhost:5173";
 
     public string ManageUrl(string token) => $"{PublicBaseUrl.TrimEnd('/')}/randevu/{token}";
+
+    public string InviteUrl(string token) => $"{PublicBaseUrl.TrimEnd('/')}/davet/{token}";
 }

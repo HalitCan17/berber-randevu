@@ -1,9 +1,12 @@
+using Berber.Api.Auth;
 using Berber.Api.Domain;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Berber.Api.Data;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+/// <summary>Domain tables plus ASP.NET Core Identity tables (users, roles, claims) in one database.</summary>
+public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<AppUser>(options)
 {
     /// <summary>Name of the exclusion constraint that forbids overlapping active appointments.</summary>
     public const string NoOverlapConstraint = "no_overlap";
@@ -31,6 +34,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        base.OnModelCreating(b); // Identity tables
+
         b.Entity<ShopSettings>(e =>
         {
             e.Property(x => x.Id).ValueGeneratedNever();
@@ -54,6 +59,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.DisplayName).HasMaxLength(80);
             e.Property(x => x.UserId).HasMaxLength(450);
             e.HasIndex(x => x.UserId).IsUnique();
+            e.HasOne<AppUser>().WithOne().HasForeignKey<Barber>(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
             e.HasMany(x => x.Services).WithOne().HasForeignKey(x => x.BarberId);
             e.HasMany(x => x.WorkingHours).WithOne().HasForeignKey(x => x.BarberId);
             e.HasMany(x => x.Breaks).WithOne().HasForeignKey(x => x.BarberId);

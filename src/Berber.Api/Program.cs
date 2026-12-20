@@ -79,6 +79,10 @@ builder.Services.AddScoped<ManageService>();
 builder.Services.AddScoped<InviteService>();
 builder.Services.AddScoped<CurrentStaff>();
 builder.Services.AddScoped<PanelAppointmentService>();
+builder.Services.AddScoped<ScheduleChangeRunner>();
+builder.Services.AddScoped<SettingsService>();
+builder.Services.AddScoped<StatsService>();
+builder.Services.AddScoped<CustomerDataService>();
 
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
@@ -107,5 +111,6 @@ app.MapBookingEndpoints();
 app.MapManageEndpoints();
 app.MapAuthEndpoints();
 app.MapPanelEndpoints();
+app.MapSettingsEndpoints();
 
 app.Run();

@@ -155,6 +155,14 @@ public sealed class BookingService(
         {
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             await db.LockBarberScheduleAsync(chosen.Id, ct);
+
+            // Re-check under the lock: a schedule change (time off, holiday...) may have committed
+            // between our first check and now. Those changes take the same lock, so this read is final.
+            if (!(await FreeSlotsAsync(shop, chosen.Id, day, service.DurationMinutes, ct)).Contains(start))
+            {
+                return new BookingOutcome.SlotTaken();
+            }
+
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
         }

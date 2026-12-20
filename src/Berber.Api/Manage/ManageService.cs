@@ -112,6 +112,12 @@ public sealed class ManageService(
                 await db.LockBarberScheduleAsync(barberId, ct);
             }
 
+            // Re-check under the lock, in case a schedule change committed in the meantime.
+            if (!(await FreeSlotsAsync(shop, appointment, target.Id, day, ct)).Contains(start))
+            {
+                return new ManageOutcome.SlotTaken();
+            }
+
             await db.SaveChangesAsync(ct); // updated in place: the old range never blocks the new one
             await tx.CommitAsync(ct);
         }

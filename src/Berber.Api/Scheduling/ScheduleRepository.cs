@@ -78,6 +78,38 @@ public sealed class ScheduleRepository(AppDbContext db)
         };
     }
 
+    /// <summary>
+    /// A barber's schedule rules from <paramref name="fromUtc"/> on: weekly hours and breaks, upcoming
+    /// time off and shop holidays. No busy times: used to check whether existing bookings still fit.
+    /// </summary>
+    public async Task<ScheduleInput> LoadRulesAsync(ShopContext shop, Guid barberId, DateTimeOffset fromUtc, CancellationToken ct)
+    {
+        var working = await db.WorkingHours.AsNoTracking().Where(w => w.BarberId == barberId)
+            .Select(w => new { w.DayOfWeek, w.Start, w.End }).ToListAsync(ct);
+        var breaks = await db.BreakPeriods.AsNoTracking().Where(b => b.BarberId == barberId)
+            .Select(b => new { b.DayOfWeek, b.Start, b.End }).ToListAsync(ct);
+        var timeOffs = await db.TimeOffs.AsNoTracking().Where(t => t.BarberId == barberId && t.EndUtc > fromUtc)
+            .Select(t => new UtcRange(t.StartUtc, t.EndUtc)).ToListAsync(ct);
+        var today = shop.LocalDate(fromUtc);
+        var holidays = await db.ShopHolidays.AsNoTracking().Where(h => h.Date >= today).Select(h => h.Date).ToListAsync(ct);
+
+        return new ScheduleInput
+        {
+            TimeZone = shop.TimeZone,
+            WorkingHours = Weekly(working.Select(w => (w.DayOfWeek, new TimeWindow(w.Start, w.End)))),
+            Breaks = Weekly(breaks.Select(b => (b.DayOfWeek, new TimeWindow(b.Start, b.End)))),
+            TimeOffs = timeOffs,
+            Holidays = holidays.ToHashSet(),
+            MinLeadMinutes = shop.Settings.MinLeadMinutes,
+            BookingHorizonDays = shop.Settings.BookingHorizonDays,
+        };
+    }
+
+    public static IReadOnlyDictionary<DayOfWeek, IReadOnlyList<TimeWindow>> Weekly(
+        IEnumerable<(DayOfWeek Day, TimeWindow Window)> windows) =>
+        windows.GroupBy(w => w.Day)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<TimeWindow>)g.Select(w => w.Window).OrderBy(w => w.Start).ToList());
+
     /// <summary>Active barbers that offer the service.</summary>
     public Task<List<Barber>> BarbersOfferingAsync(Guid serviceId, CancellationToken ct) =>
         db.Barbers.AsNoTracking()

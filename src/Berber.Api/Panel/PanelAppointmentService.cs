@@ -199,7 +199,8 @@ public sealed class PanelAppointmentService(
             a.Id, a.BarberId, a.Barber!.DisplayName, a.ServiceId, a.Service!.Name, a.StartUtc, a.EndUtc, a.Status,
             a.CustomerName, a.CustomerPhone, a.CustomerEmail, a.WasAnyBarber));
 
-    private static PanelAppointmentResponse ToResponse(Appointment a) => new(
+    /// <summary>Requires Barber and Service to be loaded.</summary>
+    public static PanelAppointmentResponse ToResponse(Appointment a) => new(
         a.Id, a.BarberId, a.Barber!.DisplayName, a.ServiceId, a.Service!.Name, a.StartUtc, a.EndUtc, a.Status,
         a.CustomerName, a.CustomerPhone, a.CustomerEmail, a.WasAnyBarber);
 }

@@ -476,3 +476,30 @@ label.tile:hover {
   line-height: 1;
   margin: var(--space-1) 0 var(--space-2);
 }
+
+/* the booking's present time, when moving it: framed in barber green, not selectable */
+.tile[data-current] {
+  background: var(--towel);
+  box-shadow: inset 0 0 0 2px var(--barber);
+  color: var(--barber);
+  cursor: default;
+  align-content: center;
+  gap: 0;
+}
+
+.tileNote {
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* a cancelled or past booking: the tile loses its colour */
+.ticket[data-inactive] {
+  background: color-mix(in srgb, var(--tile) 45%, var(--towel));
+  color: var(--ink-soft);
+}
+
+.ticket[data-inactive] .ticketTime {
+  text-decoration: line-through;
+  text-decoration-thickness: 3px;
+}

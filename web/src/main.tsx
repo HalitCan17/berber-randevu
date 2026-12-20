@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { BookingPage } from "./features/booking/BookingPage";
+import { ManagePage } from "./features/manage/ManagePage";
 import { NotFoundPage } from "./features/NotFoundPage";
 import "./styles/global.css";
 
@@ -18,6 +19,7 @@ const queryClient = new QueryClient({
 
 const router = createBrowserRouter([
   { path: "/", element: <BookingPage /> },
+  { path: "/randevu/:token", element: <ManagePage /> },
   { path: "*", element: <NotFoundPage /> },
 ]);
 

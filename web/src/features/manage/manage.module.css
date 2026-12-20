@@ -1,0 +1,92 @@
+.panel {
+  margin-top: var(--space-8);
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.panel > * {
+  width: 100%;
+}
+
+.panel > a {
+  width: auto;
+}
+
+.panel h2 {
+  margin: 0;
+}
+
+.panel p a {
+  color: var(--barber);
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+
+/* the role="status" region stays in the page so screen readers hear the change; empty takes no room */
+.panel > p[role="status"]:empty {
+  display: none;
+}
+
+.notice {
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--barber);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  background: var(--tile);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.quiet,
+.danger {
+  padding: 0.8rem 1.1rem;
+  border-radius: var(--radius-control);
+  font-weight: 650;
+}
+
+.quiet {
+  border: 1.5px solid var(--grout);
+  background: #fff;
+  color: var(--ink);
+}
+
+.quiet:hover {
+  border-color: var(--chrome);
+}
+
+.danger {
+  border: 0;
+  background: var(--pole);
+  color: #fff;
+}
+
+.danger:hover:not(:disabled) {
+  background: #8f1e18;
+}
+
+.danger:disabled {
+  opacity: 0.6;
+}
+
+.confirm {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1.5px solid var(--grout);
+  border-radius: var(--radius-control);
+  background: #fff;
+}
+
+.move {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.move h3 {
+  font-size: var(--step-1);
+}

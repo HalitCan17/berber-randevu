@@ -17,15 +17,18 @@ export function SlotWall(props: {
   message?: string;
   dayLabel: string;
   anyBarber: boolean;
+  /** When moving an existing booking: its present start, shown on the wall but not offered. */
+  current?: string;
   onChange: (startUtc: string) => void;
 }) {
-  const { slots, loading, failed, timeZone, value, message, dayLabel, anyBarber, onChange } = props;
+  const { slots, loading, failed, timeZone, value, message, dayLabel, anyBarber, current, onChange } = props;
+  const currentMs = current ? new Date(current).getTime() : undefined;
   const wall = useMemo(() => buildWall(slots ?? []), [slots]);
 
   // Start the first row at the top of its hour, so every column is the same quarter (:00 :15 :30 :45).
   const lead = wall[0] ? Number(formatTime(wall[0].startUtc, timeZone).slice(3)) / 15 : 0;
   const trail = (4 - ((lead + wall.length) % 4)) % 4; // complete the last row so no grout shows through
-  const freeCount = wall.filter((t) => t.free).length;
+  const freeCount = wall.filter((t) => t.free && new Date(t.startUtc).getTime() !== currentMs).length;
 
   return (
     <div className={s.wallArea}>
@@ -61,6 +64,14 @@ export function SlotWall(props: {
               const time = formatTime(tile.startUtc, timeZone);
               if (!tile.free) {
                 return <span key={tile.startUtc} className={s.tile} data-taken title={`${time} dolu`} aria-hidden="true" />;
+              }
+              if (new Date(tile.startUtc).getTime() === currentMs) {
+                return (
+                  <span key={tile.startUtc} className={s.tile} data-current>
+                    <span>{time}</span>
+                    <span className={s.tileNote}>şu anki</span>
+                  </span>
+                );
               }
               const selected = tile.startUtc === value;
               return (

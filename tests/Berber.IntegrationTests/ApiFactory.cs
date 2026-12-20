@@ -1,5 +1,10 @@
 using Berber.Api.Data;
+using Berber.Api.Jobs;
+using Berber.Api.Notifications;
+using Berber.IntegrationTests.Notifications;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -26,6 +31,22 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // The app creates the first owner account on startup from these settings.
         builder.UseSetting("Seed:OwnerEmail", Auth.PanelClient.OwnerEmail);
         builder.UseSetting("Seed:OwnerPassword", Auth.PanelClient.OwnerPassword);
+        // Background jobs would race with the tests; tests run each job explicitly with RunJobAsync.
+        builder.UseSetting("Jobs:Enabled", "false");
+
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<INotificationChannel>();
+            services.AddSingleton<INotificationChannel>(new RecordingChannel("email"));
+            services.AddSingleton<INotificationChannel>(new RecordingChannel("sms"));
+        });
+    }
+
+    /// <summary>Runs one background job once, the way the scheduler would.</summary>
+    public async Task RunJobAsync<TJob>() where TJob : IBackgroundJob
+    {
+        await using var scope = Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<TJob>().RunAsync(CancellationToken.None);
     }
 
     public async Task InitializeAsync()

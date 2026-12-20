@@ -11,7 +11,8 @@ public sealed record AppointmentMessageContext(
     string BarberName,
     string ServiceName,
     string ManageUrl,
-    TimeZoneInfo Zone);
+    TimeZoneInfo Zone,
+    string? ShopAddress = null);
 
 /// <summary>
 /// Builds the outbox rows for appointment events. Delivery happens later (background dispatcher),
@@ -96,6 +97,29 @@ public static class BookingMessages
                 {c.ManageUrl}
                 """,
             sms: $"{c.ShopName}: Üzgünüz, {when} randevunuz dükkân tarafından iptal edildi.{call} Detay: {c.ManageUrl}");
+    }
+
+    /// <param name="kind"><see cref="NotificationKind.Reminder24h"/> or <see cref="NotificationKind.Reminder2h"/>.</param>
+    public static IEnumerable<OutboxMessage> Reminder(AppointmentMessageContext c, NotificationKind kind, DateTimeOffset nowUtc)
+    {
+        var when = FormatLocal(c.Appointment.StartUtc, c.Zone);
+        var soon = kind == NotificationKind.Reminder2h ? "birazdan" : "yarın";
+        var address = c.ShopAddress is null ? "" : $"\nAdres:  {c.ShopAddress}";
+        return Both(c, kind, nowUtc,
+            subject: $"Hatırlatma: {soon} randevunuz var – {when}",
+            emailBody: $"""
+                Merhaba {c.Appointment.CustomerName},
+
+                {c.ShopName} randevunuzu hatırlatırız.
+
+                Hizmet: {c.ServiceName}
+                Berber: {c.BarberName}
+                Tarih:  {when}{address}
+
+                Gelemeyecekseniz lütfen randevunuzu iptal edin, saati başka bir müşterimize verelim:
+                {c.ManageUrl}
+                """,
+            sms: $"{c.ShopName}: Hatırlatma, {when} randevunuz var ({c.BarberName}). Gelemeyecekseniz iptal: {c.ManageUrl}");
     }
 
     public static string FormatLocal(DateTimeOffset utc, TimeZoneInfo zone) =>

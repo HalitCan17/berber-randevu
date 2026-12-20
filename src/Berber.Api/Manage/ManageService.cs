@@ -102,6 +102,8 @@ public sealed class ManageService(
         appointment.EndUtc = start.AddMinutes(appointment.Service!.DurationMinutes);
         db.OutboxMessages.AddRange(BookingMessages.Rescheduled(
             MessageContext(appointment, shop, token, target.DisplayName), Now));
+        // Reminders already sent were for the old time; the new time gets its own.
+        db.ReminderLogs.RemoveRange(await db.ReminderLogs.Where(r => r.AppointmentId == appointment.Id).ToListAsync(ct));
 
         try
         {

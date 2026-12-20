@@ -4,7 +4,9 @@ using Berber.Api.Auth;
 using Berber.Api.Booking;
 using Berber.Api.Common;
 using Berber.Api.Data;
+using Berber.Api.Jobs;
 using Berber.Api.Manage;
+using Berber.Api.Notifications;
 using Berber.Api.Panel;
 using Berber.Api.Scheduling;
 using Microsoft.AspNetCore.DataProtection;
@@ -84,6 +86,33 @@ builder.Services.AddScoped<SettingsService>();
 builder.Services.AddScoped<StatsService>();
 builder.Services.AddScoped<CustomerDataService>();
 
+// ---- Notifications and background jobs ----
+var notifications = builder.Configuration.GetSection(NotificationOptions.Section).Get<NotificationOptions>() ?? new();
+builder.Services.Configure<NotificationOptions>(builder.Configuration.GetSection(NotificationOptions.Section));
+if (notifications.SendsRealEmail)
+{
+    if (string.IsNullOrWhiteSpace(notifications.Smtp.Host) || string.IsNullOrWhiteSpace(notifications.Smtp.FromAddress))
+    {
+        throw new InvalidOperationException("Notifications:EmailMode is Smtp but Notifications:Smtp:Host/FromAddress are not set.");
+    }
+
+    builder.Services.AddSingleton<INotificationChannel, SmtpEmailChannel>();
+}
+else
+{
+    builder.Services.AddSingleton<INotificationChannel>(sp =>
+        new CapturingChannel(BookingMessages.Email, sp.GetRequiredService<ILogger<CapturingChannel>>()));
+}
+
+// No SMS provider yet: messages are captured (logged and listed in the panel) until one is plugged in.
+builder.Services.AddSingleton<INotificationChannel>(sp =>
+    new CapturingChannel(BookingMessages.Sms, sp.GetRequiredService<ILogger<CapturingChannel>>()));
+
+var jobsEnabled = builder.Configuration.GetValue("Jobs:Enabled", true);
+builder.Services.AddBackgroundJob<OutboxDispatchJob>(TimeSpan.FromSeconds(notifications.DispatchIntervalSeconds), jobsEnabled);
+builder.Services.AddBackgroundJob<ReminderJob>(TimeSpan.FromMinutes(1), jobsEnabled);
+builder.Services.AddBackgroundJob<RetentionJob>(TimeSpan.FromHours(6), jobsEnabled);
+
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
 
@@ -112,5 +141,6 @@ app.MapManageEndpoints();
 app.MapAuthEndpoints();
 app.MapPanelEndpoints();
 app.MapSettingsEndpoints();
+app.MapMessageLogEndpoints();
 
 app.Run();

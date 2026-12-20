@@ -8,7 +8,13 @@ import { NotFoundPage } from "./features/NotFoundPage";
 import { CalendarPage } from "./features/panel/CalendarPage";
 import { InvitePage } from "./features/panel/InvitePage";
 import { LoginPage } from "./features/panel/LoginPage";
-import { PanelLayout } from "./features/panel/PanelLayout";
+import { OwnerOnly, PanelLayout } from "./features/panel/PanelLayout";
+import { BarberPage } from "./features/panel/settings/BarberPage";
+import { BarbersPage } from "./features/panel/settings/BarbersPage";
+import { MessagesPage } from "./features/panel/settings/MessagesPage";
+import { ServicesPage } from "./features/panel/settings/ServicesPage";
+import { ShopPage } from "./features/panel/settings/ShopPage";
+import { StatsPage } from "./features/panel/settings/StatsPage";
 import "./styles/global.css";
 
 const queryClient = new QueryClient({
@@ -31,6 +37,12 @@ const router = createBrowserRouter([
     element: <PanelLayout />,
     children: [
       { index: true, element: <CalendarPage /> },
+      { path: "berberler", element: <OwnerOnly><BarbersPage /></OwnerOnly> },
+      { path: "berberler/:id", element: <BarberPage /> },
+      { path: "hizmetler", element: <OwnerOnly><ServicesPage /></OwnerOnly> },
+      { path: "dukkan", element: <OwnerOnly><ShopPage /></OwnerOnly> },
+      { path: "istatistik", element: <StatsPage /> },
+      { path: "mesajlar", element: <OwnerOnly><MessagesPage /></OwnerOnly> },
       { path: "*", element: <NotFoundPage /> },
     ],
   },

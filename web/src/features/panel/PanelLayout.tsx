@@ -17,6 +17,16 @@ export function useMe(): Me {
 
 export const meQuery = { queryKey: ["me"], queryFn: authApi.me, retry: false, staleTime: 5 * 60_000 } as const;
 
+/** Wraps pages only the shop owner may open. */
+export function OwnerOnly({ children }: { children: React.ReactNode }) {
+  const me = useMe();
+  return me.role === "Owner" ? children : (
+    <main className={p.centered}>
+      <p role="alert">Bu sayfa yalnızca dükkân sahibi içindir.</p>
+    </main>
+  );
+}
+
 /** Frame for every signed-in page; sends anyone without a session to the sign-in page. */
 export function PanelLayout() {
   const location = useLocation();
@@ -56,6 +66,20 @@ export function PanelLayout() {
           <NavLink to="/panel" end>
             Takvim
           </NavLink>
+          {me.data.role === "Owner" ? (
+            <>
+              <NavLink to="/panel/berberler">Berberler</NavLink>
+              <NavLink to="/panel/hizmetler">Hizmetler</NavLink>
+              <NavLink to="/panel/dukkan">Dükkân</NavLink>
+              <NavLink to="/panel/istatistik">İstatistik</NavLink>
+              <NavLink to="/panel/mesajlar">Mesajlar</NavLink>
+            </>
+          ) : (
+            <>
+              {me.data.barberId && <NavLink to={`/panel/berberler/${me.data.barberId}`}>Saatlerim</NavLink>}
+              <NavLink to="/panel/istatistik">İstatistik</NavLink>
+            </>
+          )}
         </nav>
         <span className={p.who}>{me.data.email}</span>
         <button type="button" className={p.barButton} onClick={() => logout.mutate()} disabled={logout.isPending}>

@@ -66,6 +66,31 @@
   outline-color: var(--cologne);
 }
 
+.nav {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav a {
+  white-space: nowrap;
+}
+
+@media (max-width: 52rem) {
+  /* the menu gets its own scrolling row under the shop name */
+  .bar {
+    flex-wrap: wrap;
+    padding-top: var(--space-1);
+  }
+  .nav {
+    order: 3;
+    flex-basis: 100%;
+    padding-bottom: var(--space-1);
+  }
+  .barName {
+    flex: 1;
+  }
+}
+
 @media (max-width: 40rem) {
   .who {
     display: none;

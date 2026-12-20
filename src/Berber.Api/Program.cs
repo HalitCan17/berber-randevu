@@ -5,7 +5,9 @@ using Berber.Api.Booking;
 using Berber.Api.Common;
 using Berber.Api.Data;
 using Berber.Api.Manage;
+using Berber.Api.Panel;
 using Berber.Api.Scheduling;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,6 +20,11 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
 builder.Services.AddDbContextFactory<AppDbContext>(options => options
     .UseNpgsql(connectionString)
     .UseSnakeCaseNamingConvention());
+
+// Encryption keys for cookies and stored tokens live in the database, so restarts don't invalidate them.
+builder.Services.AddDataProtection()
+    .SetApplicationName("BerberRandevu")
+    .PersistKeysToDbContext<AppDbContext>();
 
 // ---- Auth: ASP.NET Core Identity with an HttpOnly cookie (the SPA is served from the same origin) ----
 builder.Services.AddIdentityCore<AppUser>(o =>
@@ -65,10 +72,13 @@ builder.Services.AddAntiforgery(o =>
 // ---- Application services ----
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.Section));
+builder.Services.AddSingleton<ManageLinks>();
 builder.Services.AddScoped<ScheduleRepository>();
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<ManageService>();
 builder.Services.AddScoped<InviteService>();
+builder.Services.AddScoped<CurrentStaff>();
+builder.Services.AddScoped<PanelAppointmentService>();
 
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
@@ -96,5 +106,6 @@ app.MapHealthEndpoints();
 app.MapBookingEndpoints();
 app.MapManageEndpoints();
 app.MapAuthEndpoints();
+app.MapPanelEndpoints();
 
 app.Run();

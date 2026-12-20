@@ -38,6 +38,24 @@ public sealed class PanelClient
         return client;
     }
 
+    public const string BarberPassword = "Barber-Test-123";
+
+    /// <summary>A brand-new barber account (invited by the owner), signed in, with its barber profile id.</summary>
+    public static async Task<(PanelClient Client, Guid BarberId)> NewBarberAsync(ApiFactory factory, string name = "Test Berber")
+    {
+        var owner = await OwnerAsync(factory);
+        var email = $"berber-{Guid.NewGuid():N}@example.com";
+        var invite = await owner.Http.PostAsJsonAsync("/api/panel/invites", new { email });
+        var url = (await invite.Content.ReadFromJsonAsync<InviteCreated>())!.InviteUrl;
+
+        var client = await AnonymousAsync(factory);
+        var accept = await client.Http.PostAsJsonAsync("/api/auth/accept-invite",
+            new { token = url[(url.LastIndexOf('/') + 1)..], password = BarberPassword, displayName = name });
+        var me = await accept.Content.ReadFromJsonAsync<Me>();
+        await client.RefreshCsrfAsync();
+        return (client, me!.BarberId!.Value);
+    }
+
     public async Task<HttpResponseMessage> LoginAsync(string email, string password)
     {
         var response = await Http.PostAsJsonAsync("/api/auth/login", new { email, password });
@@ -55,4 +73,6 @@ public sealed class PanelClient
     public const string CsrfHeader = "X-XSRF-TOKEN";
 
     private sealed record CsrfResponse(string Token);
+    private sealed record InviteCreated(string InviteUrl);
+    private sealed record Me(Guid? BarberId);
 }

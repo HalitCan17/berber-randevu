@@ -81,6 +81,23 @@ public static class BookingMessages
             sms: $"{c.ShopName}: {when} randevunuz iptal edildi.");
     }
 
+    public static IEnumerable<OutboxMessage> CancelledByShop(AppointmentMessageContext c, DateTimeOffset nowUtc)
+    {
+        var when = FormatLocal(c.Appointment.StartUtc, c.Zone);
+        var call = string.IsNullOrWhiteSpace(c.ShopPhone) ? "" : $" Bilgi için: {c.ShopPhone}.";
+        return Both(c, NotificationKind.CancelledByShop, nowUtc,
+            subject: $"Randevunuz dükkân tarafından iptal edildi – {when}",
+            emailBody: $"""
+                Merhaba {c.Appointment.CustomerName},
+
+                Üzgünüz, {when} tarihli {c.ShopName} randevunuz dükkân tarafından iptal edildi.{call}
+
+                Randevu detayları ve yeni randevu için:
+                {c.ManageUrl}
+                """,
+            sms: $"{c.ShopName}: Üzgünüz, {when} randevunuz dükkân tarafından iptal edildi.{call} Detay: {c.ManageUrl}");
+    }
+
     public static string FormatLocal(DateTimeOffset utc, TimeZoneInfo zone) =>
         TimeZoneInfo.ConvertTime(utc, zone).ToString("d MMMM yyyy dddd, HH:mm", Turkish);
 
@@ -88,7 +105,11 @@ public static class BookingMessages
         AppointmentMessageContext c, NotificationKind kind, DateTimeOffset nowUtc,
         string subject, string emailBody, string sms)
     {
-        yield return New(c.Appointment, kind, Email, c.Appointment.CustomerEmail, nowUtc, subject, emailBody);
+        if (!string.IsNullOrWhiteSpace(c.Appointment.CustomerEmail))
+        {
+            yield return New(c.Appointment, kind, Email, c.Appointment.CustomerEmail, nowUtc, subject, emailBody);
+        }
+
         yield return New(c.Appointment, kind, Sms, c.Appointment.CustomerPhone, nowUtc, subject: null, sms);
     }
 

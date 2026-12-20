@@ -28,10 +28,17 @@ public class Appointment
 
     /// <summary>Normalized E.164 form, e.g. "+905321234567".</summary>
     public required string CustomerPhone { get; set; }
-    public required string CustomerEmail { get; set; }
+    /// <summary>Required for online bookings; optional when staff enter a phone/walk-in booking.</summary>
+    public string? CustomerEmail { get; set; }
 
-    /// <summary>SHA-256 hash (hex) of the secret manage-link token. The token itself is never stored.</summary>
+    /// <summary>SHA-256 hash (hex) of the secret manage-link token, used to look the appointment up.</summary>
     public required string ManageTokenHash { get; set; }
+
+    /// <summary>
+    /// The same token, encrypted with ASP.NET Data Protection, so messages the customer did not trigger
+    /// (reminders, cancellation by the shop) can still carry their link. Never stored in plain text.
+    /// </summary>
+    public string? ManageTokenProtected { get; set; }
 
     /// <summary>The customer chose "any barber"; a reschedule may reassign.</summary>
     public bool WasAnyBarber { get; set; }

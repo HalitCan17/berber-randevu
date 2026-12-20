@@ -1,13 +1,24 @@
 using Berber.Api.Auth;
 using Berber.Api.Domain;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Berber.Api.Data;
 
-/// <summary>Domain tables plus ASP.NET Core Identity tables (users, roles, claims) in one database.</summary>
-public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbContext<AppUser>(options)
+/// <summary>
+/// Domain tables, ASP.NET Core Identity tables (users, roles, claims) and the Data Protection key ring,
+/// all in one database.
+/// </summary>
+public class AppDbContext(DbContextOptions<AppDbContext> options)
+    : IdentityDbContext<AppUser>(options), IDataProtectionKeyContext
 {
+    /// <summary>
+    /// Keys that encrypt auth cookies and stored manage-link tokens. Kept in the database so they
+    /// survive container restarts (otherwise everyone would be signed out and old links would break).
+    /// </summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
     /// <summary>Name of the exclusion constraint that forbids overlapping active appointments.</summary>
     public const string NoOverlapConstraint = "no_overlap";
 
@@ -94,6 +105,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityDbCo
             e.Property(x => x.CustomerPhone).HasMaxLength(20);
             e.Property(x => x.CustomerEmail).HasMaxLength(254);
             e.Property(x => x.ManageTokenHash).HasMaxLength(64);
+            e.Property(x => x.ManageTokenProtected).HasMaxLength(512);
             e.HasIndex(x => x.ManageTokenHash).IsUnique();
             e.HasIndex(x => new { x.BarberId, x.StartUtc });
             e.HasIndex(x => new { x.CustomerPhone, x.Status });

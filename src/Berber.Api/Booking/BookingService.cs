@@ -1,16 +1,14 @@
-using System.Net.Mail;
 using Berber.Api.Common;
 using Berber.Api.Data;
 using Berber.Api.Domain;
 using Berber.Api.Notifications;
 using Berber.Api.Scheduling;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace Berber.Api.Booking;
 
 public sealed class BookingService(
-    AppDbContext db, ScheduleRepository schedules, TimeProvider clock, IOptions<AppOptions> app)
+    AppDbContext db, ScheduleRepository schedules, TimeProvider clock, ManageLinks links)
 {
     /// <summary>A phone number may hold at most this many upcoming Booked appointments.</summary>
     public const int MaxUpcomingPerPhone = 2;
@@ -127,7 +125,7 @@ public sealed class BookingService(
             chosen = free.Single(b => b.Id == chosenId);
         }
 
-        var (token, tokenHash) = TokenService.Create();
+        var token = links.Create();
         var appointment = new Appointment
         {
             Id = Guid.NewGuid(),
@@ -139,7 +137,8 @@ public sealed class BookingService(
             CustomerName = name,
             CustomerPhone = phone,
             CustomerEmail = email,
-            ManageTokenHash = tokenHash,
+            ManageTokenHash = token.Hash,
+            ManageTokenProtected = token.Protected,
             WasAnyBarber = request.BarberId is null,
             CreatedUtc = now,
         };
@@ -149,7 +148,7 @@ public sealed class BookingService(
         db.Appointments.Add(appointment);
         db.OutboxMessages.AddRange(BookingMessages.Confirmation(
             new AppointmentMessageContext(appointment, shop.Settings.Name, shop.Settings.Phone, chosen.DisplayName,
-                service.Name, app.Value.ManageUrl(token), shop.TimeZone),
+                service.Name, links.Url(token.Token), shop.TimeZone),
             now));
 
         try
@@ -166,7 +165,7 @@ public sealed class BookingService(
         }
 
         return new BookingOutcome.Created(new BookingResponse(
-            appointment.Id, token, appointment.StartUtc, appointment.EndUtc, chosen.DisplayName, service.Name));
+            appointment.Id, token.Token, appointment.StartUtc, appointment.EndUtc, chosen.DisplayName, service.Name));
     }
 
     private async Task<IReadOnlyList<DateTimeOffset>> FreeSlotsAsync(
@@ -192,9 +191,7 @@ public sealed class BookingService(
             errors["phone"] = ["Geçerli bir telefon numarası girin."];
         }
 
-        email = request.Email?.Trim() ?? "";
-        if (email.Length > 254 || !MailAddress.TryCreate(email, out var parsed) || parsed.Address != email
-            || !parsed.Host.Contains('.'))
+        if (!EmailAddress.TryNormalize(request.Email, out email))
         {
             errors["email"] = ["Geçerli bir e-posta adresi girin."];
         }

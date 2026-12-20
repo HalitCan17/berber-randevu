@@ -1,4 +1,3 @@
-using System.Net.Mail;
 using Berber.Api.Common;
 using Berber.Api.Data;
 using Berber.Api.Domain;
@@ -26,8 +25,7 @@ public sealed class InviteService(
 
     public async Task<InviteOutcome> CreateAsync(string? emailInput, CancellationToken ct)
     {
-        var email = emailInput?.Trim() ?? "";
-        if (!MailAddress.TryCreate(email, out var parsed) || parsed.Address != email || !parsed.Host.Contains('.'))
+        if (!EmailAddress.TryNormalize(emailInput, out var email))
         {
             return new InviteOutcome.Invalid(new() { ["email"] = ["Geçerli bir e-posta adresi girin."] });
         }

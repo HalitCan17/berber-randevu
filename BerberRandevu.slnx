@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Berber.Api/Berber.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Berber.IntegrationTests/Berber.IntegrationTests.csproj" />
+    <Project Path="tests/Berber.UnitTests/Berber.UnitTests.csproj" />
+  </Folder>
+</Solution>

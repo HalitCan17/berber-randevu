@@ -1,4 +1,7 @@
+using Berber.Api.Data;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Testcontainers.PostgreSql;
 
@@ -20,7 +23,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
     }
 
-    public Task InitializeAsync() => _db.StartAsync();
+    public async Task InitializeAsync()
+    {
+        await _db.StartAsync();
+
+        await using var db = CreateDbContext();
+        await db.Database.MigrateAsync();
+    }
+
+    /// <summary>A fresh DbContext from the app's own DI container. Dispose it after use.</summary>
+    public AppDbContext CreateDbContext() =>
+        Services.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext();
 
     public new async Task DisposeAsync()
     {

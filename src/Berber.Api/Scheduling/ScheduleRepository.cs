@@ -28,7 +28,12 @@ public sealed class ScheduleRepository(AppDbContext db)
         return new ShopContext(settings, TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZoneId));
     }
 
-    public async Task<ScheduleInput> LoadAsync(ShopContext shop, Guid barberId, DateOnly day, CancellationToken ct)
+    /// <param name="ignoreAppointmentId">
+    /// An appointment that should not count as busy — the one being rescheduled, so it may move
+    /// into a range that overlaps its own current time.
+    /// </param>
+    public async Task<ScheduleInput> LoadAsync(
+        ShopContext shop, Guid barberId, DateOnly day, CancellationToken ct, Guid? ignoreAppointmentId = null)
     {
         var range = shop.DayRange(day);
 
@@ -49,7 +54,8 @@ public sealed class ScheduleRepository(AppDbContext db)
 
         var busy = await db.Appointments.AsNoTracking()
             .Where(a => a.BarberId == barberId && a.Status == AppointmentStatus.Booked
-                        && a.StartUtc < range.End && a.EndUtc > range.Start)
+                        && a.StartUtc < range.End && a.EndUtc > range.Start
+                        && a.Id != ignoreAppointmentId)
             .Select(a => new UtcRange(a.StartUtc, a.EndUtc))
             .ToListAsync(ct);
 

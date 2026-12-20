@@ -63,7 +63,8 @@ public static class TestData
     }
 
     public static async Task<Appointment> SeedAppointmentAsync(
-        ApiFactory factory, Guid barberId, Guid serviceId, DateTimeOffset startUtc, int minutes = 30, string? phone = null)
+        ApiFactory factory, Guid barberId, Guid serviceId, DateTimeOffset startUtc, int minutes = 30, string? phone = null,
+        string? manageToken = null)
     {
         await using var db = factory.CreateDbContext();
         var appointment = new Appointment
@@ -77,7 +78,9 @@ public static class TestData
             CustomerName = "Mevcut Müşteri",
             CustomerPhone = phone ?? RandomPhone(),
             CustomerEmail = "mevcut@example.com",
-            ManageTokenHash = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"),
+            ManageTokenHash = manageToken is null
+                ? Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N")
+                : Berber.Api.Common.TokenService.Hash(manageToken),
             CreatedUtc = DateTimeOffset.UtcNow,
         };
         db.Appointments.Add(appointment);

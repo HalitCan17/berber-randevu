@@ -148,8 +148,9 @@ public sealed class BookingService(
         //    either both exist or neither does.
         db.Appointments.Add(appointment);
         db.OutboxMessages.AddRange(BookingMessages.Confirmation(
-            appointment, shop.Settings.Name, chosen.DisplayName, service.Name,
-            app.Value.ManageUrl(token), shop.TimeZone, now));
+            new AppointmentMessageContext(appointment, shop.Settings.Name, shop.Settings.Phone, chosen.DisplayName,
+                service.Name, app.Value.ManageUrl(token), shop.TimeZone),
+            now));
 
         try
         {

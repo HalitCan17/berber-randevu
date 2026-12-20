@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 using Berber.Api.Booking;
 using Berber.Api.Common;
 using Berber.Api.Data;
+using Berber.Api.Manage;
 using Berber.Api.Scheduling;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +21,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.Configure<AppOptions>(builder.Configuration.GetSection(AppOptions.Section));
 builder.Services.AddScoped<ScheduleRepository>();
 builder.Services.AddScoped<BookingService>();
+builder.Services.AddScoped<ManageService>();
 
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
@@ -41,5 +43,6 @@ app.UseRateLimiter();
 
 app.MapHealthEndpoints();
 app.MapBookingEndpoints();
+app.MapManageEndpoints();
 
 app.Run();

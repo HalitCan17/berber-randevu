@@ -78,31 +78,32 @@ public sealed class AppointmentOverlapTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Concurrent_inserts_only_one_succeeds()
+    public async Task Concurrent_raw_inserts_never_double_book()
     {
+        // Without the barber lock, losers fail with either 23P01 (conflict) or 40P01 (deadlock victim):
+        // PostgreSQL still guarantees that exactly one row wins.
         var (barberId, serviceId) = await SeedBarberAndServiceAsync();
-        using var start = new ManualResetEventSlim(false);
 
-        var attempts = Enumerable.Range(0, 10).Select(_ => Task.Run(async () =>
-        {
-            start.Wait();
-            try
-            {
-                await InsertAsync(NewAppointment(barberId, serviceId, Ten, minutes: 30));
-                return (string?)null;
-            }
-            catch (DbUpdateException ex) when (ex.InnerException is PostgresException pg)
-            {
-                return pg.SqlState;
-            }
-        })).ToList();
-
-        start.Set();
-        var results = await Task.WhenAll(attempts);
+        var results = await RaceAsync(InsertAsync, barberId, serviceId);
 
         Assert.Single(results, r => r is null);
-        Assert.Equal(9, results.Count(r => r == PostgresErrorCodes.ExclusionViolation));
+        Assert.All(results.Where(r => r is not null), r =>
+            Assert.Contains(r, new[] { PostgresErrorCodes.ExclusionViolation, PostgresErrorCodes.DeadlockDetected }));
         Assert.Equal(1, await CountAsync(barberId));
+    }
+
+    [Fact]
+    public async Task Concurrent_locked_inserts_get_clean_conflicts_without_deadlocks()
+    {
+        var (barberId, serviceId) = await SeedBarberAndServiceAsync();
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+
+        var results = await RaceAsync(InsertLockedAsync, barberId, serviceId);
+
+        Assert.Single(results, r => r is null);
+        Assert.Equal(9, results.Count(r => r == PostgresErrorCodes.ExclusionViolation)); // no 40P01 at all
+        Assert.Equal(1, await CountAsync(barberId));
+        Assert.True(timer.Elapsed < TimeSpan.FromSeconds(1), $"took {timer.Elapsed}"); // no deadlock_timeout waits
     }
 
     // ---- helpers ----
@@ -142,6 +143,52 @@ public sealed class AppointmentOverlapTests(ApiFactory factory)
         await using var db = factory.CreateDbContext();
         db.Appointments.Add(appointment);
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>Inserts the way the app does: inside a transaction holding the barber's schedule lock.</summary>
+    private async Task InsertLockedAsync(Appointment appointment)
+    {
+        await using var db = factory.CreateDbContext();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await db.LockBarberScheduleAsync(appointment.BarberId, CancellationToken.None);
+        db.Appointments.Add(appointment);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+    }
+
+    private async Task<string?[]> RaceAsync(Func<Appointment, Task> insert, Guid barberId, Guid serviceId)
+    {
+        using var start = new ManualResetEventSlim(false);
+        var attempts = Enumerable.Range(0, 10).Select(_ => Task.Run(async () =>
+        {
+            start.Wait();
+            try
+            {
+                await insert(NewAppointment(barberId, serviceId, Ten, minutes: 30));
+                return (string?)null;
+            }
+            catch (Exception ex) when (SqlStateOf(ex) is { } sqlState)
+            {
+                return sqlState;
+            }
+        })).ToList();
+
+        start.Set();
+        return await Task.WhenAll(attempts);
+    }
+
+    /// <summary>
+    /// The PostgreSQL error code anywhere in the exception chain. Npgsql's execution strategy wraps
+    /// transient errors such as a deadlock (40P01) in an InvalidOperationException.
+    /// </summary>
+    private static string? SqlStateOf(Exception? ex)
+    {
+        for (; ex is not null; ex = ex.InnerException)
+        {
+            if (ex is PostgresException pg) return pg.SqlState;
+        }
+
+        return null;
     }
 
     private async Task<int> CountAsync(Guid barberId)

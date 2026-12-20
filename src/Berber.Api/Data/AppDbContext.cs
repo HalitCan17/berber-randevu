@@ -39,6 +39,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Phone).HasMaxLength(32);
             e.Property(x => x.TimeZoneId).HasMaxLength(64);
             e.ToTable(t => t.HasCheckConstraint("ck_shop_settings_singleton", $"id = {Domain.ShopSettings.SingletonId}"));
+            // The single settings row exists from the first migration; the owner edits it later.
+            e.HasData(new Domain.ShopSettings { Id = Domain.ShopSettings.SingletonId, Name = "Berber Dükkânı" });
         });
 
         b.Entity<ShopHoliday>(e =>

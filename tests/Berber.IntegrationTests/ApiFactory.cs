@@ -21,6 +21,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
+        // All test requests come from the same in-memory client; don't let the per-IP limiter interfere.
+        builder.UseSetting("RateLimiting:BookingPerMinute", "100000");
     }
 
     public async Task InitializeAsync()

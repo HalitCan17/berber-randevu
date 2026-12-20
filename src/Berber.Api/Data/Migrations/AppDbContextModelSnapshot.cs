@@ -424,6 +424,18 @@ namespace Berber.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("ck_shop_settings_singleton", "id = 1");
                         });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            BookingHorizonDays = 30,
+                            CancellationCutoffHours = 2,
+                            MinLeadMinutes = 30,
+                            Name = "Berber Dükkânı",
+                            RetentionMonths = 12,
+                            TimeZoneId = "Europe/Istanbul"
+                        });
                 });
 
             modelBuilder.Entity("Berber.Api.Domain.TimeOff", b =>

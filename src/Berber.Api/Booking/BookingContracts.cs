@@ -1,6 +1,6 @@
 namespace Berber.Api.Booking;
 
-public sealed record ShopInfoResponse(string Name, string? Address, string? Phone, string TimeZoneId, int CancellationCutoffHours);
+public sealed record ShopInfoResponse(string Name, string? Address, string? Phone, string TimeZoneId, int CancellationCutoffHours, int BookingHorizonDays);
 
 public sealed record ServiceResponse(Guid Id, string Name, int DurationMinutes, decimal PriceTry);
 

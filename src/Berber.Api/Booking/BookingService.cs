@@ -16,7 +16,7 @@ public sealed class BookingService(
     public async Task<ShopInfoResponse> GetShopAsync(CancellationToken ct)
     {
         var s = (await schedules.GetShopAsync(ct)).Settings;
-        return new ShopInfoResponse(s.Name, s.Address, s.Phone, s.TimeZoneId, s.CancellationCutoffHours);
+        return new ShopInfoResponse(s.Name, s.Address, s.Phone, s.TimeZoneId, s.CancellationCutoffHours, s.BookingHorizonDays);
     }
 
     /// <summary>Active services that at least one active barber offers.</summary>

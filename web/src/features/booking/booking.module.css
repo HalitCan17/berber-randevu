@@ -1,0 +1,478 @@
+/* ---------- page ---------- */
+
+.page {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) 8rem; /* room for the summary bar */
+}
+
+/* ---------- the sign over the door ---------- */
+
+.sign {
+  padding-bottom: var(--space-4);
+  border-bottom: 2px solid var(--barber);
+}
+
+.signName {
+  font-family: var(--font-sign);
+  font-weight: 800;
+  font-size: clamp(2.75rem, 13vw, 4.25rem);
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  text-transform: uppercase; /* lang="tr" keeps i -> İ correct */
+  color: var(--barber);
+  text-wrap: balance;
+}
+
+.signMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-2);
+  color: var(--ink-soft);
+}
+
+.signMeta a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.signPlaceholder {
+  height: 6rem;
+  border-bottom: 2px solid var(--barber);
+}
+
+/* ---------- steps ---------- */
+
+.flow {
+  display: block;
+}
+
+/* Every picker option is a <label> around a visually hidden radio. Positioning the label keeps the
+   hidden (absolutely positioned) input inside it; otherwise inputs in the scrolling day strip
+   escape to the far right and widen the whole page on phones. */
+.menuRow,
+.chip,
+.day,
+.tile {
+  position: relative;
+}
+
+.step {
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.step > legend {
+  padding: 0;
+}
+
+.step h2 {
+  margin-bottom: var(--space-3);
+}
+
+.muted {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  margin-bottom: var(--space-2);
+}
+
+/* ---------- services: a price list, not cards ---------- */
+
+.menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--grout);
+}
+
+.menuRow {
+  display: grid;
+  grid-template-columns: 1fr auto 5.5rem;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--grout);
+  cursor: pointer;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.menuRow:hover {
+  background: color-mix(in srgb, var(--tile) 45%, transparent);
+}
+
+.menuRow:focus-within {
+  outline: 3px solid var(--barber);
+  outline-offset: -3px;
+}
+
+.menuRow[data-selected] {
+  box-shadow: inset 6px 0 0 var(--cologne);
+  padding-left: calc(var(--space-2) + 10px);
+}
+
+.menuName {
+  font-weight: 600;
+}
+
+.menuRow[data-selected] .menuName {
+  font-weight: 750;
+}
+
+.menuDuration {
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+}
+
+.menuPrice {
+  text-align: right;
+  font-weight: 600;
+}
+
+/* ---------- barbers ---------- */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  padding: 0.55rem 1.05rem;
+  border: 1.5px solid var(--grout);
+  border-radius: 999px;
+  background: #fff;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.chip:hover {
+  border-color: var(--barber);
+}
+
+.chip:focus-within {
+  outline: 3px solid var(--barber);
+  outline-offset: 2px;
+}
+
+.chip[data-selected] {
+  background: var(--cologne);
+  border-color: var(--cologne);
+  font-weight: 650;
+}
+
+/* ---------- days ---------- */
+
+.days {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 2px 2px var(--space-2); /* keep focus rings visible */
+  margin: 0 -2px var(--space-3);
+  scrollbar-width: thin;
+}
+
+.day {
+  flex: 0 0 3.6rem;
+  display: grid;
+  justify-items: center;
+  padding: var(--space-1) 0;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+
+.day:hover {
+  border-color: var(--grout);
+}
+
+.day:focus-within {
+  outline: 3px solid var(--barber);
+  outline-offset: 0;
+}
+
+.day[data-selected] {
+  background: var(--cologne);
+}
+
+.dayWeekday {
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+.day[data-selected] .dayWeekday {
+  color: var(--ink);
+}
+
+.dayNumber {
+  font-size: var(--step-1);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.dayMonth {
+  font-size: 0.7rem;
+  color: var(--ink-soft);
+}
+
+/* ---------- the tile wall: the one bold thing ---------- */
+
+.wallArea {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.wall {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr); /* one row = one hour */
+  gap: 3px;
+  padding: 3px;
+  background: var(--grout);
+  border-radius: 5px;
+}
+
+.tile {
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-tile);
+  background: var(--tile);
+  /* glaze: a highlight along the top edge, a little shade along the bottom */
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.75),
+    inset 0 -2px 0 rgb(31 77 69 / 0.08);
+  font-weight: 650;
+  font-size: var(--step-0);
+  cursor: pointer;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+label.tile:hover {
+  background: #c5dcd4;
+}
+
+.tile:focus-within {
+  outline: 3px solid var(--barber);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+.tile[data-selected] {
+  background: var(--cologne);
+  box-shadow:
+    inset 0 2px 3px rgb(27 35 33 / 0.18),
+    inset 0 -1px 0 rgb(255 255 255 / 0.5);
+  font-weight: 800;
+}
+
+/* taken: a plain tile with nothing on it */
+.tile[data-taken],
+.tileGap {
+  background: color-mix(in srgb, var(--tile) 45%, var(--towel));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6);
+  cursor: default;
+}
+
+.tileGap {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-tile);
+}
+
+.tile[data-loading] {
+  cursor: default;
+  animation: glaze 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes glaze {
+  from {
+    background: var(--tile);
+  }
+  to {
+    background: color-mix(in srgb, var(--tile) 40%, var(--towel));
+  }
+}
+
+.empty {
+  padding: var(--space-4);
+  border: 1.5px dashed var(--grout);
+  border-radius: var(--radius-control);
+  color: var(--ink-soft);
+}
+
+/* ---------- details form ---------- */
+
+.form {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+  padding: 0.75rem 0.85rem;
+  border: 1.5px solid var(--grout);
+  border-radius: var(--radius-control);
+  background: #fff;
+  font-size: 1rem; /* >= 16px: no zoom-on-focus on iOS */
+}
+
+.field input:hover {
+  border-color: var(--chrome);
+}
+
+.field input:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--barber) 35%, transparent);
+  outline-offset: 0;
+  border-color: var(--barber);
+}
+
+.field input[aria-invalid] {
+  border-color: var(--pole);
+}
+
+.fieldError {
+  color: var(--pole);
+  font-size: var(--step--1);
+}
+
+.consent {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.consentLabel {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  cursor: pointer;
+}
+
+.consentLabel input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0.15rem 0 0;
+  flex: none;
+  accent-color: var(--barber);
+}
+
+.notice {
+  margin-left: calc(1.25rem + var(--space-2));
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+.notice summary {
+  cursor: pointer;
+  color: var(--barber);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.notice p {
+  margin-top: var(--space-1);
+  line-height: 1.55;
+}
+
+.alert {
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--pole);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  background: #fbeceb;
+  color: #7d1a15;
+}
+
+/* ---------- summary bar ---------- */
+
+.summary {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  /* full-width bar, content lined up with the page column */
+  padding: var(--space-2) max(var(--space-4), calc((100% - var(--measure)) / 2 + var(--space-4)))
+    calc(var(--space-2) + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--towel) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--grout);
+}
+
+.summaryText {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+
+.primary,
+.primaryLink {
+  display: inline-block;
+  padding: 0.8rem 1.3rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--barber);
+  color: var(--towel);
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 120ms ease;
+}
+
+.primary:hover:not(:disabled),
+.primaryLink:hover {
+  background: var(--barber-deep);
+}
+
+.primary:disabled {
+  background: #cdd6d3;
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+/* ---------- confirmation: the chosen tile, enlarged ---------- */
+
+.done {
+  margin-top: var(--space-8);
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.ticket {
+  width: 100%;
+  padding: var(--space-4);
+  border-radius: 4px;
+  background: var(--cologne);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.55),
+    inset 0 -3px 0 rgb(27 35 33 / 0.1),
+    0 0 0 3px var(--grout);
+}
+
+.ticketDay {
+  font-weight: 650;
+}
+
+.ticketTime {
+  font-family: var(--font-sign);
+  font-weight: 800;
+  font-size: var(--step-5);
+  line-height: 1;
+  margin: var(--space-1) 0 var(--space-2);
+}

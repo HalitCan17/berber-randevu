@@ -54,3 +54,30 @@ export const formatPrice = (try_: number) =>
 
 export const formatDuration = (minutes: number) =>
   minutes < 60 ? `${minutes} dk` : minutes % 60 === 0 ? `${minutes / 60} sa` : `${Math.floor(minutes / 60)} sa ${minutes % 60} dk`;
+
+/** Minutes the zone is ahead of UTC at the given instant (Istanbul: 180). */
+function zoneOffsetMinutes(instant: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric",
+  }).formatToParts(instant);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  const asUtc = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
+  return Math.round((asUtc - instant.getTime()) / 60_000);
+}
+
+/** The instant of a shop-local wall-clock time, e.g. ("2030-01-07", "10:00") in Istanbul → 07:00Z. */
+export function zonedToUtc(date: string, time: string, timeZone: string): Date {
+  const [y, m, d] = date.split("-").map(Number) as [number, number, number];
+  const [hh, mm] = time.split(":").map(Number) as [number, number];
+  const guess = Date.UTC(y, m - 1, d, hh, mm);
+  // Two passes settle the offset even on a daylight-saving change day.
+  let result = guess - zoneOffsetMinutes(new Date(guess), timeZone) * 60_000;
+  result = guess - zoneOffsetMinutes(new Date(result), timeZone) * 60_000;
+  return new Date(result);
+}
+
+/** Minutes since shop-local midnight of `date` (may be negative or past 1440 for neighbouring days). */
+export function minutesIntoDay(instant: string | Date, date: string, timeZone: string): number {
+  const t = typeof instant === "string" ? new Date(instant) : instant;
+  return Math.round((t.getTime() - zonedToUtc(date, "00:00", timeZone).getTime()) / 60_000);
+}
